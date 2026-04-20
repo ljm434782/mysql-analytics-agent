@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MySQL Analytics Agent</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <style>
+      :root {
+        --bg: #f5efe4;
+        --paper: rgba(255, 255, 255, 0.94);
+        --paper-soft: rgba(255, 250, 245, 0.94);
+        --ink: #1f2933;
+        --muted: #52606d;
+        --accent: #0f766e;
+        --accent-2: #b45309;
+        --line: #d9c9af;
+        --shadow: 0 12px 32px rgba(31, 41, 51, 0.08);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        background:
+          radial-gradient(circle at top right, rgba(180, 83, 9, 0.12), transparent 30%),
+          radial-gradient(circle at left center, rgba(15, 118, 110, 0.14), transparent 35%),
+          linear-gradient(180deg, #f5efe4 0%, #f3f1ea 100%);
+        color: var(--ink);
+      }
+      .shell {
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 28px;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.3fr 0.7fr;
+        gap: 24px;
+        margin-bottom: 24px;
+      }
+      .panel {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        padding: 22px;
+        box-shadow: var(--shadow);
+      }
+      .panel h1,
+      .panel h2,
+      .panel h3 {
+        margin-top: 0;
+      }
+      h1 {
+        margin-bottom: 12px;
+        font-size: 38px;
+        line-height: 1.05;
+      }
+      .lead {
+        color: var(--muted);
+        line-height: 1.7;
+      }
+      textarea {
+        width: 100%;
+        min-height: 130px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        padding: 16px;
+        font: inherit;
+        resize: vertical;
+        background: #fffdfa;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin-top: 14px;
+      }
+      .checkbox {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+      }
+      button {
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 20px;
+        background: var(--accent);
+        color: white;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      button.secondary {
+        background: #fff;
+        color: var(--accent);
+        border: 1px solid var(--accent);
+      }
+      button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+      }
+      .status {
+        color: var(--muted);
+      }
+      .sample-list button {
+        margin-bottom: 12px;
+        width: 100%;
+        text-align: left;
+        background: linear-gradient(135deg, rgba(15, 118, 110, 0.1), rgba(180, 83, 9, 0.1));
+        color: var(--ink);
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+        margin-bottom: 24px;
+      }
+      .findings li,
+      .plain-list li {
+        margin-bottom: 10px;
+      }
+      .artifacts a,
+      .download-link {
+        display: inline-block;
+        margin-right: 14px;
+        margin-bottom: 8px;
+        color: var(--accent);
+        text-decoration: none;
+      }
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .meta-card {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 14px;
+        background: rgba(255, 250, 245, 0.9);
+      }
+      .meta-label {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .meta-value {
+        margin-top: 6px;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .external-grid,
+      .query-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 18px;
+      }
+      .dataset-card,
+      .query-card {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 16px;
+        background: var(--paper-soft);
+      }
+      .dataset-meta,
+      .query-meta {
+        color: var(--muted);
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+      .chart-shell {
+        display: grid;
+        gap: 16px;
+      }
+      .chart-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .chart-tab {
+        border: 1px solid var(--line);
+        background: var(--paper-soft);
+        color: var(--ink);
+        padding: 10px 14px;
+        border-radius: 999px;
+        font-weight: 600;
+      }
+      .chart-tab.active {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      .chart-stage {
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: var(--paper-soft);
+        padding: 18px;
+      }
+      .chart-stage-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .chart-stage-meta h3 {
+        margin-bottom: 6px;
+      }
+      .chart-stage-note {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .chart-stage-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      .chart-stage-host {
+        width: 100%;
+        height: 440px;
+      }
+      .chart-empty {
+        color: var(--muted);
+        padding: 12px 0;
+      }
+      details {
+        margin-top: 12px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 700;
+      }
+      pre {
+        padding: 12px;
+        background: #0f172a;
+        color: #e2e8f0;
+        border-radius: 12px;
+        overflow-x: auto;
+        white-space: pre-wrap;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+      }
+      th,
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 10px 8px;
+        text-align: left;
+        font-size: 14px;
+        vertical-align: top;
+      }
+      .hidden {
+        display: none;
+      }
+      @media (max-width: 1080px) {
+        .hero,
+        .grid-2,
+        .meta-grid {
+          grid-template-columns: 1fr;
+        }
+        .chart-stage-host {
+          height: 360px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="hero">
+        <section class="panel">
+          <h1>MySQL Analytics Agent</h1>
+          <p class="lead">
+            从自然语言分析需求出发，自动完成分析计划、SQL 查询、多图表生成、外部数据增强和报告导出。
+          </p>
+          <textarea id="queryInput">分析 2026 年一季度华东区销量下降原因，输出图表、拆解查询和报告</textarea>
+          <div class="toolbar">
+            <button id="runBtn">开始分析</button>
+            <button class="secondary" id="fillBtn">填入示例</button>
+            <label class="checkbox">
+              <input id="externalToggle" type="checkbox" />
+              包含外部数据
+            </label>
+            <span class="status" id="statusText">等待执行</span>
+          </div>
+        </section>
+        <aside class="panel">
+          <h2>示例请求</h2>
+          <div class="sample-list">
+            <button data-query="分析 2026 年一季度华东区销量下降原因，输出图表、拆解查询和报告">分析 2026 年一季度华东区销量下降原因，输出图表、拆解查询和报告</button>
+            <button data-query="按区域对比 2026 年 1 月到 3 月销售额，给出柱状图和结论">按区域对比 2026 年 1 月到 3 月销售额，给出柱状图和结论</button>
+            <button data-query="统计最近 30 天各渠道订单数，并生成简报">统计最近 30 天各渠道订单数，并生成简报</button>
+            <button data-query="分析 2026 年一季度华东区销量下降原因，结合天气与汇率因素输出报告">分析 2026 年一季度华东区销量下降原因，结合天气与汇率因素输出报告</button>
+          </div>
+        </aside>
+      </div>
+
+      <section class="panel" style="margin-bottom: 24px;">
+        <h2>分析计划</h2>
+        <div class="meta-grid" id="planMeta">
+          <div class="meta-card"><div class="meta-label">Scene</div><div class="meta-value">-</div></div>
+          <div class="meta-card"><div class="meta-label">Metric</div><div class="meta-value">-</div></div>
+          <div class="meta-card"><div class="meta-label">Group By</div><div class="meta-value">-</div></div>
+          <div class="meta-card"><div class="meta-label">Range</div><div class="meta-value">-</div></div>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <section class="panel">
+          <h2>关键结论</h2>
+          <ul class="findings" id="findings"></ul>
+          <h3>结构化发现</h3>
+          <ul class="plain-list" id="structuredPoints"></ul>
+          <h3>建议动作</h3>
+          <ul class="plain-list" id="recommendations"></ul>
+          <div class="artifacts" id="artifacts"></div>
+        </section>
+        <section class="panel hidden" id="externalPanel">
+          <h2>外部数据</h2>
+          <ul class="plain-list" id="externalSummary"></ul>
+          <div class="external-grid" id="externalGrid"></div>
+          <ul class="plain-list" id="externalWarnings"></ul>
+        </section>
+      </div>
+
+      <section class="panel" style="margin-bottom: 24px;">
+        <h2>图表面板</h2>
+        <div class="chart-shell">
+          <div class="chart-tabs" id="chartTabs"></div>
+          <div class="chart-stage">
+            <div class="chart-stage-head">
+              <div class="chart-stage-meta">
+                <h3 id="chartTitle">-</h3>
+                <p class="chart-stage-note" id="chartSubtitle">主图用于抓住整体趋势，辅助图用于解释结构差异。</p>
+              </div>
+              <div class="chart-stage-links" id="chartLinks"></div>
+            </div>
+            <div class="chart-stage-host" id="chartStage"></div>
+            <div class="chart-empty hidden" id="chartEmpty">暂无图表可显示。</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>多查询分析面板</h2>
+        <div class="query-grid" id="queryGrid"></div>
+      </section>
+    </div>
+
+    <script>
+      const queryInput = document.getElementById("queryInput");
+      const runBtn = document.getElementById("runBtn");
+      const fillBtn = document.getElementById("fillBtn");
+      const externalToggle = document.getElementById("externalToggle");
+      const statusText = document.getElementById("statusText");
+      const findings = document.getElementById("findings");
+      const structuredPoints = document.getElementById("structuredPoints");
+      const recommendations = document.getElementById("recommendations");
+      const artifacts = document.getElementById("artifacts");
+      const chartTabs = document.getElementById("chartTabs");
+      const chartTitle = document.getElementById("chartTitle");
+      const chartSubtitle = document.getElementById("chartSubtitle");
+      const chartLinks = document.getElementById("chartLinks");
+      const chartStage = document.getElementById("chartStage");
+      const chartEmpty = document.getElementById("chartEmpty");
+      const queryGrid = document.getElementById("queryGrid");
+      const externalPanel = document.getElementById("externalPanel");
+      const externalSummary = document.getElementById("externalSummary");
+      const externalWarnings = document.getElementById("externalWarnings");
+      const externalGrid = document.getElementById("externalGrid");
+      const planMeta = document.getElementById("planMeta");
+
+      let activeChart = null;
+      let renderedCharts = [];
+
+      function setStatus(text) {
+        statusText.textContent = text;
+      }
+
+      function renderList(container, items) {
+        container.innerHTML = "";
+        (items || []).forEach((item) => {
+          const li = document.createElement("li");
+          li.textContent = item;
+          container.appendChild(li);
+        });
+      }
+
+      function renderArtifacts(paths) {
+        artifacts.innerHTML = "";
+        if (!paths) {
+          return;
+        }
+        Object.entries(paths).forEach(([label, href]) => {
+          if (!href) {
+            return;
+          }
+          const link = document.createElement("a");
+          link.href = href;
+          link.target = "_blank";
+          link.rel = "noreferrer";
+          link.textContent = label;
+          artifacts.appendChild(link);
+        });
+      }
+
+      function renderPlan(plan) {
+        const items = [
+          plan?.analysis_scene || "-",
+          plan?.metric || "-",
+          (plan?.group_bys || []).join(", ") || "-",
+          `${plan?.start_date || "-"} ~ ${plan?.end_date || "-"}`
+        ];
+        Array.from(planMeta.children).forEach((card, index) => {
+          const value = card.querySelector(".meta-value");
+          value.textContent = items[index];
+        });
+      }
+
+      function clearCharts() {
+        if (activeChart) {
+          activeChart.dispose();
+          activeChart = null;
+        }
+        renderedCharts = [];
+        chartTabs.innerHTML = "";
+        chartLinks.innerHTML = "";
+        chartTitle.textContent = "-";
+        chartSubtitle.textContent = "主图用于抓住整体趋势，辅助图用于解释结构差异。";
+        chartStage.classList.remove("hidden");
+        chartEmpty.classList.add("hidden");
+      }
+
+      function renderCharts(charts) {
+        clearCharts();
+        renderedCharts = charts || [];
+
+        if (!renderedCharts.length) {
+          chartStage.classList.add("hidden");
+          chartEmpty.classList.remove("hidden");
+          return;
+        }
+
+        renderedCharts.forEach((chartItem, index) => {
+          const tab = document.createElement("button");
+          tab.type = "button";
+          tab.className = "chart-tab";
+          tab.textContent = index === 0 ? `主图 · ${chartItem.title}` : chartItem.title;
+          tab.addEventListener("click", () => showChart(index));
+          chartTabs.appendChild(tab);
+        });
+
+        showChart(0);
+      }
+
+      function showChart(index) {
+        const chartItem = renderedCharts[index];
+        if (!chartItem) {
+          return;
+        }
+
+        Array.from(chartTabs.children).forEach((tab, tabIndex) => {
+          tab.classList.toggle("active", tabIndex === index);
+        });
+
+        chartTitle.textContent = chartItem.title;
+        chartSubtitle.textContent = index === 0
+          ? "主图优先展示整体结论。"
+          : "辅助图用于补充拆解、对比或外部因素。";
+
+        chartLinks.innerHTML = "";
+        if (chartItem.image_path) {
+          const imgLink = document.createElement("a");
+          imgLink.href = chartItem.image_path;
+          imgLink.target = "_blank";
+          imgLink.rel = "noreferrer";
+          imgLink.className = "download-link";
+          imgLink.textContent = "PNG";
+          chartLinks.appendChild(imgLink);
+        }
+        if (chartItem.spec_path) {
+          const specLink = document.createElement("a");
+          specLink.href = chartItem.spec_path;
+          specLink.target = "_blank";
+          specLink.rel = "noreferrer";
+          specLink.className = "download-link";
+          specLink.textContent = "Spec";
+          chartLinks.appendChild(specLink);
+        }
+
+        if (activeChart) {
+          activeChart.dispose();
+        }
+        activeChart = echarts.init(chartStage);
+        activeChart.setOption(chartItem.spec, true);
+      }
+
+      function renderQueryTable(columns, rows) {
+        if (!columns || !columns.length || !rows || !rows.length) {
+          return "<div class=\"query-meta\">No preview rows</div>";
+        }
+        const header = columns.map((column) => `<th>${column}</th>`).join("");
+        const body = rows
+          .map((row) => {
+            const cells = columns.map((column) => `<td>${row[column] ?? ""}</td>`).join("");
+            return `<tr>${cells}</tr>`;
+          })
+          .join("");
+        return `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table>`;
+      }
+
+      function renderQueries(queries) {
+        queryGrid.innerHTML = "";
+        (queries || []).forEach((query) => {
+          const card = document.createElement("div");
+          card.className = "query-card";
+          card.innerHTML = `
+            <h3>${query.title}</h3>
+            <div class="query-meta">Rows: ${query.row_count} | Exec: ${query.exec_ms} ms</div>
+            ${query.dataset_path ? `<a class="download-link" href="${query.dataset_path}" target="_blank" rel="noreferrer">下载数据集</a>` : ""}
+            <details>
+              <summary>SQL</summary>
+              <pre>${query.sql_text}</pre>
+            </details>
+            <details>
+              <summary>Explain</summary>
+              <pre>${query.sql_explain || "No explain output"}</pre>
+            </details>
+            <details open>
+              <summary>Preview</summary>
+              ${renderQueryTable(query.columns, query.preview_rows)}
+            </details>
+          `;
+          queryGrid.appendChild(card);
+        });
+      }
+
+      function renderExternal(external) {
+        const enabled = external && (external.summary?.length || external.datasets?.length || external.warnings?.length);
+        externalPanel.classList.toggle("hidden", !enabled);
+        externalSummary.innerHTML = "";
+        externalWarnings.innerHTML = "";
+        externalGrid.innerHTML = "";
+        if (!enabled) {
+          return;
+        }
+
+        renderList(externalSummary, external.summary || []);
+        renderList(externalWarnings, external.warnings || []);
+
+        (external.datasets || []).forEach((dataset) => {
+          const card = document.createElement("div");
+          card.className = "dataset-card";
+          const metadata = JSON.stringify(dataset.metadata || {}, null, 2);
+          card.innerHTML = `
+            <h3>${dataset.title}</h3>
+            <div class="dataset-meta">Source: ${dataset.source} | Rows: ${dataset.row_count}</div>
+            ${dataset.dataset_path ? `<a class="download-link" href="${dataset.dataset_path}" target="_blank" rel="noreferrer">下载数据集</a>` : ""}
+            <details>
+              <summary>Metadata</summary>
+              <pre>${metadata}</pre>
+            </details>
+            <details open>
+              <summary>Preview</summary>
+              ${renderQueryTable(
+                dataset.preview_rows?.length ? Object.keys(dataset.preview_rows[0]) : [],
+                dataset.preview_rows || []
+              )}
+            </details>
+          `;
+          externalGrid.appendChild(card);
+        });
+      }
+
+      async function runAnalysis() {
+        setStatus("分析中...");
+        renderList(findings, []);
+        renderList(structuredPoints, []);
+        renderList(recommendations, []);
+        renderArtifacts(null);
+        renderQueries([]);
+        renderExternal({ summary: [], datasets: [], warnings: [] });
+        clearCharts();
+        runBtn.disabled = true;
+
+        try {
+          const response = await fetch("/api/analysis/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              query: queryInput.value,
+              include_external_data: externalToggle.checked
+            })
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const payload = await response.json();
+          renderPlan(payload.plan);
+          renderList(findings, payload.summary?.key_findings || []);
+          renderList(structuredPoints, payload.summary?.structured_points || []);
+          renderList(recommendations, payload.summary?.recommendations || []);
+          renderArtifacts(payload.report_paths);
+          renderExternal(payload.external_context);
+          renderCharts(payload.charts);
+          renderQueries(payload.queries);
+          setStatus(`完成，会话: ${payload.session_code}`);
+        } catch (error) {
+          setStatus(`失败: ${error.message}`);
+        } finally {
+          runBtn.disabled = false;
+        }
+      }
+
+      document.querySelectorAll("[data-query]").forEach((button) => {
+        button.addEventListener("click", () => {
+          queryInput.value = button.dataset.query;
+        });
+      });
+
+      fillBtn.addEventListener("click", () => {
+        queryInput.value = "分析 2026 年一季度华东区销量下降原因，结合天气与汇率因素输出图表、拆解查询和报告";
+      });
+
+      runBtn.addEventListener("click", runAnalysis);
+      window.addEventListener("resize", () => {
+        if (activeChart) {
+          activeChart.resize();
+        }
+      });
+    </script>
+  </body>
+</html>

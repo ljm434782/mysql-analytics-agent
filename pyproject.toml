@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mysql-analytics-agent"
+version = "0.1.0"
+description = "Natural-language data analysis agent for MySQL with FastAPI, LangGraph, MCP, charts, and report generation."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.30.0",
+  "langgraph>=1.0.0",
+  "sqlalchemy>=2.0.32",
+  "pymysql>=1.1.1",
+  "pandas>=2.2.2",
+  "numpy>=2.1.0",
+  "matplotlib>=3.9.2",
+  "jinja2>=3.1.4",
+  "reportlab>=4.2.2",
+  "httpx>=0.27.0",
+  "python-dotenv>=1.0.1",
+  "pydantic-settings>=2.4.0",
+  "scikit-learn>=1.5.1",
+  "mcp>=1.17.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3.2",
+]
+
+[project.scripts]
+analytics-agent-api = "scripts.start_api:main"
+analytics-agent-demo = "scripts.run_demo:main"
+analytics-agent-seed = "scripts.seed_demo_data:main"
+mysql-mcp-server = "backend.mcp_servers.mysql_server:main"
+knowledge-mcp-server = "backend.mcp_servers.knowledge_server:main"
+report-mcp-server = "backend.mcp_servers.report_server:main"
+webdata-mcp-server = "backend.mcp_servers.webdata_server:main"
+
+[tool.setuptools]
+packages = [
+  "backend",
+  "backend.app",
+  "backend.app.api",
+  "backend.app.services",
+  "backend.mcp_servers",
+  "scripts",
+]
+

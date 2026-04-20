@@ -1,0 +1,178 @@
+{
+  "metrics": [
+    {
+      "name": "revenue",
+      "aliases": ["销售额", "收入", "gmv", "营收"],
+      "description": "Total sales amount aggregated from biz_orders and biz_order_items.",
+      "formula": "SUM(item_amount) or SUM(total_amount)",
+      "dimensions": ["month", "day", "region", "channel", "category", "product", "brand"]
+    },
+    {
+      "name": "order_count",
+      "aliases": ["订单数", "订单量"],
+      "description": "Distinct orders from biz_orders.id.",
+      "formula": "COUNT(DISTINCT biz_orders.id)",
+      "dimensions": ["month", "day", "region", "channel", "category", "product", "brand"]
+    },
+    {
+      "name": "units_sold",
+      "aliases": ["销量", "件数", "销售量"],
+      "description": "Total quantity sold from biz_order_items.quantity.",
+      "formula": "SUM(biz_order_items.quantity)",
+      "dimensions": ["month", "day", "region", "channel", "category", "product", "brand"]
+    },
+    {
+      "name": "avg_order_value",
+      "aliases": ["客单价", "平均订单金额"],
+      "description": "Average order amount per order.",
+      "formula": "AVG(biz_orders.total_amount)",
+      "dimensions": ["month", "day", "region", "channel", "category", "product", "brand"]
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "region",
+      "aliases": ["区域", "地区", "大区"],
+      "description": "Sales region from biz_regions.name."
+    },
+    {
+      "name": "channel",
+      "aliases": ["渠道", "销售渠道"],
+      "description": "Sales channel from biz_orders.channel."
+    },
+    {
+      "name": "category",
+      "aliases": ["品类", "类目"],
+      "description": "Product category from biz_products.category."
+    },
+    {
+      "name": "product",
+      "aliases": ["产品", "商品"],
+      "description": "Product name from biz_products.product_name."
+    },
+    {
+      "name": "brand",
+      "aliases": ["品牌"],
+      "description": "Product brand from biz_products.brand."
+    },
+    {
+      "name": "month",
+      "aliases": ["月份", "月"],
+      "description": "Monthly time bucket from biz_orders.order_date."
+    },
+    {
+      "name": "day",
+      "aliases": ["日期", "按日", "日度"],
+      "description": "Daily time bucket from biz_orders.order_date."
+    }
+  ],
+  "business_terms": [
+    {
+      "term": "华东",
+      "mapped_dimension": "region",
+      "mapped_value": "华东"
+    },
+    {
+      "term": "华南",
+      "mapped_dimension": "region",
+      "mapped_value": "华南"
+    },
+    {
+      "term": "华北",
+      "mapped_dimension": "region",
+      "mapped_value": "华北"
+    },
+    {
+      "term": "华中",
+      "mapped_dimension": "region",
+      "mapped_value": "华中"
+    },
+    {
+      "term": "西南",
+      "mapped_dimension": "region",
+      "mapped_value": "西南"
+    },
+    {
+      "term": "电商",
+      "mapped_dimension": "channel",
+      "mapped_value": "电商"
+    },
+    {
+      "term": "线下",
+      "mapped_dimension": "channel",
+      "mapped_value": "线下"
+    },
+    {
+      "term": "分销",
+      "mapped_dimension": "channel",
+      "mapped_value": "分销"
+    },
+    {
+      "term": "家电",
+      "mapped_dimension": "category",
+      "mapped_value": "家电"
+    },
+    {
+      "term": "快消",
+      "mapped_dimension": "category",
+      "mapped_value": "快消"
+    },
+    {
+      "term": "家居",
+      "mapped_dimension": "category",
+      "mapped_value": "家居"
+    },
+    {
+      "term": "Aether",
+      "mapped_dimension": "brand",
+      "mapped_value": "Aether"
+    },
+    {
+      "term": "Harvest",
+      "mapped_dimension": "brand",
+      "mapped_value": "Harvest"
+    },
+    {
+      "term": "Northwind",
+      "mapped_dimension": "brand",
+      "mapped_value": "Northwind"
+    },
+    {
+      "term": "Lumina",
+      "mapped_dimension": "brand",
+      "mapped_value": "Lumina"
+    }
+  ],
+  "documents": [
+    {
+      "id": "schema-overview",
+      "title": "Sales Schema Overview",
+      "kind": "schema",
+      "text": "biz_orders stores order headers with order_date, region_id, channel, total_amount. biz_order_items stores line-item quantities and item_amount. biz_products contains category, brand, and price band. biz_regions stores the sales region."
+    },
+    {
+      "id": "analysis-playbook-sales-drop",
+      "title": "Sales Drop Analysis Playbook",
+      "kind": "playbook",
+      "text": "To analyze sales decline, start with monthly trend, then split by region, channel, and category. Look for concentration of decline, adverse mix shift, and average order value changes. If needed, compare with weather or external seasonality factors."
+    },
+    {
+      "id": "report-template-exec",
+      "title": "Executive Report Template",
+      "kind": "template",
+      "text": "Executive reports should include objective, key findings, evidence, chart commentary, and recommended actions."
+    }
+  ],
+  "report_templates": [
+    {
+      "scene": "default",
+      "title_pattern": "{metric}分析报告",
+      "sections": ["分析目标", "关键结论", "图表解读", "原因分析", "建议动作", "附录"]
+    },
+    {
+      "scene": "sales_drop_analysis",
+      "title_pattern": "销量下滑分析报告",
+      "sections": ["背景与目标", "核心发现", "区域与渠道拆解", "品类结构", "潜在原因", "行动建议", "SQL与口径说明"]
+    }
+  ]
+}
